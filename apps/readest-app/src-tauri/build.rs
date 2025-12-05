@@ -55,6 +55,23 @@ fn build_windows_thumbnail() {
     };
     let dll_dest = dll_crate_dir.join("target").join(dll_name);
 
-    fs::copy(&dll_src, &dll_dest).expect("Failed to copy windows_thumbnail DLL");
-    println!("cargo:rerun-if-changed={}", dll_dest.display());
+    // Create the target directory if it doesn't exist
+    if let Some(parent) = dll_dest.parent() {
+        fs::create_dir_all(parent).expect("Failed to create target directory");
+    }
+
+    // Try to copy from build output, or use existing file
+    if dll_src.exists() {
+        fs::copy(&dll_src, &dll_dest).expect("Failed to copy windows_thumbnail DLL");
+        println!("cargo:rerun-if-changed={}", dll_dest.display());
+    } else if dll_dest.exists() {
+        // DLL already exists at destination, just use it
+        println!("cargo:rerun-if-changed={}", dll_dest.display());
+        println!("cargo:warning=Using existing DLL at {}", dll_dest.display());
+    } else {
+        panic!(
+            "Failed to find windows_thumbnail DLL at either {:?} or {:?}",
+            dll_src, dll_dest
+        );
+    }
 }
